@@ -1,0 +1,27 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+Person(client, "Клиент", "Новый или действующий клиент")
+Person(ccOperator, "Оператор КЦ", "Сотрудник кол-центра")
+Person(backOffice, "Бэк-офис депозитов", "Обрабатывает заявки")
+Person(creditBack, "Бэк-офис кредитов", "Вносит оценку риска")
+
+System(site, "Сайт", "PHP + React. Маркетинг и заявка")
+System(ib, "Интернет-банк", "ASP.NET 4.5 + MS SQL + новый сервис депозитов")
+System(depService, "Сервис депозитов", "Новый сервис: ставки, заявки, статусы")
+System(abs, "АБС", "Delphi + Oracle. Ставки, заявки, открытие депозитов")
+System(ccSys, "Система кол-центра", "Java + PostgreSQL")
+System_Ext(sms, "СМС-шлюз", "Отправка СМС")
+
+Rel(client, site, "Смотрит ставки, подаёт заявку")
+Rel(client, ib, "Смотрит ставки, подаёт заявку, подтверждает СМС")
+Rel(ccOperator, ccSys, "Работает с заявками")
+Rel(site, depService, "REST: ставки и заявка")
+Rel(ib, depService, "REST: ставки, заявка, СМС-код")
+Rel(ccSys, depService, "Получает заявки с сайта")
+Rel(depService, abs, "Kafka: ставки, заявки, статусы")
+Rel(backOffice, abs, "Подтверждает заявки")
+Rel(creditBack, abs, "Вводит оценку риска")
+Rel(depService, sms, "Отправка СМС")
+@enduml
+

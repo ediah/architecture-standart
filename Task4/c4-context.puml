@@ -1,0 +1,24 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+Person(ccOperator, "Оператор КЦ банка")
+Person(partnerOperator, "Оператор партнёрского КЦ")
+Person(backOffice, "Бэк-офис депозитов")
+
+System(abs, "АБС", "Хранит ставки")
+System(kafka, "Kafka", "События изменения ставок")
+System(ccSys, "Система КЦ банка", "Показывает ставки оператору")
+System(exporter, "Сервис выгрузки ставок", "Формирует CSV-файл")
+System(sftp, "SFTP-сервер банка", "Хранит файл для партнёра")
+System_Ext(partnerCC, "Система партнёрского КЦ", "Забирает файл")
+
+Rel(backOffice, abs, "Меняет ставки")
+Rel(abs, kafka, "Публикует ставки")
+Rel(kafka, ccSys, "Передаёт ставки")
+Rel(kafka, exporter, "Передаёт ставки")
+Rel(exporter, sftp, "Кладёт CSV")
+Rel(sftp, partnerCC, "SFTP: забирает файл")
+Rel(ccOperator, ccSys, "Смотрит ставки")
+Rel(partnerOperator, partnerCC, "Смотрит ставки")
+@enduml
+
