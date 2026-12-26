@@ -1,0 +1,58 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(client, "Клиент")
+Person(ccOperator, "Оператор КЦ")
+Person(frontOffice, "Сотрудник отделения")
+Person(backOffice, "Бэк-офис депозитов")
+Person(creditBack, "Бэк-офис кредитов")
+
+System_Boundary(bank, "Банк «Стандарт»") {
+    Container(site, "Сайт", "PHP + React", "Каталог и заявка")
+    
+    Container_Boundary(ibSys, "Интернет-банк") {
+        Container(ibCore, "Монолит ИБ", "ASP.NET 4.5", "Вход, платежи, встраивание раздела депозитов")
+        Container(ibUi, "Раздел «Депозиты»", "React", "Ставки, заявка, статус")
+        ContainerDb(ibDb, "БД ИБ", "MS SQL", "Текущие данные ИБ")
+    }
+
+    Container_Boundary(depSys, "Сервис депозитов (новый)") {
+        Container(depApi, "API депозитов", "Go", "Ставки, заявки, статусы")
+        ContainerDb(depDb, "БД депозитов", "PostgreSQL", "Копия ставок и заявки")
+        Container(notifySvc, "Сервис уведомлений", "Go", "СМС-коды и уведомления")
+    }
+
+    ContainerQueue(kafka, "Kafka", "Очередь событий", "Ставки, заявки, статусы")
+
+    Container_Boundary(absSys, "АБС") {
+        Container(absClient, "Клиент АБС", "Delphi", "Формы ставок и заявок")
+        Container(absAdapter, "Адаптер АБС", "Java", "Обмен с Kafka и вызовы процедур АБС")
+        ContainerDb(absDb, "БД АБС", "Oracle", "Справочник ставок, заявки, депозиты")
+    }
+
+    Container(ccSys, "Система КЦ", "Java + PostgreSQL", "Обработка заявок с сайта")
+}
+System_Ext(smsGw, "СМС-шлюз", "Телеком-оператор")
+
+Rel(client, site, "Смотрит ставки, подаёт заявку")
+Rel(client, ibUi, "Просмотр ставок, подача заявки")
+Rel(ibUi, ibCore, "Встроен в ИБ")
+Rel(ibCore, ibDb, "Чтение/запись")
+Rel(ibCore, depApi, "REST/HTTPS")
+Rel(site, depApi, "REST/HTTPS")
+Rel(depApi, depDb, "Чтение/запись")
+Rel(depApi, notifySvc, "Запрос СМС")
+Rel(notifySvc, smsGw, "Отправка СМС")
+Rel(depApi, kafka, "Публикация событий")
+Rel(kafka, depApi, "Чтение статусов")
+Rel(depApi, kafka, "Заявки и ставки")
+Rel(kafka, absAdapter, "Заявки")
+Rel(absAdapter, kafka, "Ставки и статусы")
+Rel(absAdapter, absDb, "Вызовы PL/SQL")
+Rel(absClient, absDb, "Работа со ставками и заявками")
+Rel(backOffice, absClient, "Обработка заявок")
+Rel(creditBack, absClient, "Оценка риска")
+Rel(frontOffice, absClient, "Открытие депозита в отделении")
+Rel(ccOperator, ccSys, "Работа с заявками")
+Rel(ccSys, depApi, "Получение заявок")
+@enduml

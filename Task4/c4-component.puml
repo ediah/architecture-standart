@@ -1,0 +1,35 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+Person(ccOperator, "Оператор КЦ банка")
+Person(partnerOperator, "Оператор партнёрского КЦ")
+ContainerQueue(kafka, "Kafka", "Топик ставок")
+
+Container_Boundary(exporterSys, "Сервис выгрузки ставок") {
+    Component(rateReceiver, "Получение ставок", "Java/Go", "Читает события из Kafka")
+    Component(fileBuilder, "Формирование CSV", "Java/Go", "Собирает файл со ставками")
+    Component(sftpUploader, "Отправка на SFTP", "Java/Go", "Кладёт файл на SFTP-сервер")
+}
+
+Container_Boundary(ccSys, "Система КЦ банка") {
+    Component(ccReceiver, "Получение ставок", "Java", "Читает Kafka")
+    Component(ccStorage, "Хранение ставок", "PostgreSQL", "Хранит копию ставок")
+    Component(ccPanel, "Панель ставок", "React", "Отображает ставки оператору")
+}
+
+System(sftp, "SFTP-сервер банка")
+System_Ext(partnerCC, "Система партнёрского КЦ")
+
+Rel(kafka, rateReceiver, "Ставки")
+Rel(rateReceiver, fileBuilder, "Актуальные ставки")
+Rel(fileBuilder, sftpUploader, "CSV")
+Rel(sftpUploader, sftp, "Загрузка файла")
+Rel(sftp, partnerCC, "Забор файла")
+Rel(partnerOperator, partnerCC, "Работа")
+
+Rel(kafka, ccReceiver, "Ставки")
+Rel(ccReceiver, ccStorage, "Сохранение")
+Rel(ccPanel, ccStorage, "Чтение ставок")
+Rel(ccOperator, ccPanel, "Просмотр")
+@enduml
+
